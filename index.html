@@ -114,8 +114,16 @@ $("pad").onpointercancel=()=>prev=null;
 $("mix").onclick=()=>take(mix);
 const BASE=[0,1,5,3,13,9,7,6],STOCK=P.length;let extra=[];
 function custom(hex){const lin=[1,3,5].map(n=>{const c=parseInt(hex.slice(n,n+2),16)/255;return c<=.04045?c/12.92:((c+.055)/1.055)**2.4}),v=new Float32Array(N);for(let i=0;i<B;i++){const l=400+i*20,lo=1/(1+Math.exp((l-490)/10)),hi=1/(1+Math.exp((585-l)/10)),R=Math.max(.02,Math.min(.95,lin[2]*lo+lin[1]*(1-lo-hi)+lin[0]*hi));v[i]=(1-R)*(1-R)/(2*R)*.4;v[B+i]=.4}parts.push(0);return P.push({name:"Custom "+hex,v})-1}
-function dabs(){const ids=[...BASE,...extra.map(e=>e.i)];$("tubes").replaceChildren(...ids.map((i,n)=>{const p=P[i],b=document.createElement("button"),q=(120+n*300/Math.max(1,ids.length-1))*Math.PI/180;b.style.cssText=`left:${50+41*Math.cos(q)}%;top:${50+41*Math.sin(q)}%;background:${css(p.v)}`;b.title=p.name;b.setAttribute("aria-label",p.name);b.onclick=()=>{parts[i]++;ratios();fromTubes()};
-b.onpointerup=e=>{const [x,y]=rel(e,$("pad"),PW,PH);if(x>0&&y>0&&x<PW&&y<PH){blob([x,y],p.v,26,1);padDraw()}};return b}));
+function dabs(){const ids=[...BASE,...extra.map(e=>e.i)];$("tubes").replaceChildren(...ids.map((i,n)=>{const p=P[i],b=document.createElement("button"),q=(120+n*300/Math.max(1,ids.length-1))*Math.PI/180;b.style.cssText=`left:${50+41*Math.cos(q)}%;top:${50+41*Math.sin(q)}%;background:${css(p.v)}`;b.title=p.name;b.setAttribute("aria-label",p.name);let moved=false,from=null,last=null,ghost=null,c;
+const end=()=>{ghost?.remove();ghost=from=last=null};
+b.onclick=()=>{if(moved){moved=false;return}parts[i]++;ratios();fromTubes()};
+b.onpointerdown=e=>{b.setPointerCapture(e.pointerId);from=[e.clientX,e.clientY];moved=false;c=p.v.slice()};
+b.onpointermove=e=>{if(!from||(!moved&&Math.hypot(e.clientX-from[0],e.clientY-from[1])<8))return;moved=true;
+if(!ghost){ghost=document.createElement("i");ghost.style.cssText=`position:fixed;width:34px;height:34px;margin:-50px 0 0 -17px;border-radius:50%;pointer-events:none;z-index:30;box-shadow:0 2px 6px #0008;background:${css(p.v)}`;document.body.append(ghost)}
+ghost.style.left=e.clientX+"px";ghost.style.top=e.clientY+"px";
+const q=rel(e,$("pad"),PW,PH);if(!(q[0]>0&&q[1]>0&&q[0]<PW&&q[1]<PH)){last=null;return}
+if(!last){blob(q,c,26,1);last=q}else{const d=Math.hypot(q[0]-last[0],q[1]-last[1]);if(d<5)return;for(let s=5;s<=d;s+=5){const m=[last[0]+(q[0]-last[0])*s/d,last[1]+(q[1]-last[1])*s/d];lerp(c,pad.subarray(at(m),at(m)+N),.15);blob(m,c,22,.6)}last=q}padDraw()};
+b.onpointerup=b.onpointercancel=end;return b}));
 const first=new Option(ids.length<16?"Add a paint":"Palette is full","");$("more").replaceChildren(first,...P.slice(0,STOCK).map((p,i)=>ids.includes(i)?null:new Option(p.name,i)).filter(Boolean));$("more").disabled=$("addc").disabled=ids.length>=16;
 try{localStorage.dabs=JSON.stringify(extra.map(e=>e.hex||e.i))}catch{}}
 try{JSON.parse(localStorage.dabs||"[]").forEach(x=>extra.push(typeof x==="string"?{i:custom(x),hex:x}:{i:x}))}catch{}
